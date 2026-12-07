@@ -205,6 +205,9 @@ def restyle_lists(doc):
         block = kinds[i:j]
         keep_numbers = (kind == 'decimal' and
                         _is_step_block([it[0].text for it in block]))
+        preceding = paras[i - 1] if i else None
+        sample_steps = (keep_numbers and len(block) <= 6 and preceding is not None
+                        and preceding.style is not None and preceding.style.name == 'Heading 4')
         num = 0
         for para, _k in block:
             pPr = para._p.pPr
@@ -217,6 +220,13 @@ def restyle_lists(doc):
                 pPr = None
             if keep_numbers:
                 num += 1
+                if sample_steps:
+                    layout = para.paragraph_format
+                    layout.keep_together = True
+                    layout.keep_with_next = num < len(block)
+                    layout.line_spacing = 1.2
+                    layout.space_after = Pt(2)
+                    pPr = para._p.pPr
                 n_max = max(n_max, num)
                 run = OxmlElement('w:r')
                 t = OxmlElement('w:t')
@@ -378,9 +388,13 @@ def main():
     apply_styles(doc)
     avail = page_text_width(doc)
     n_bullet, n_num = restyle_lists(doc)
+    seen_date = False
     for p in doc.paragraphs:
         if is_heading(p):
             p.paragraph_format.keep_with_next = True
+            if p.style.name == 'Heading 1':
+                p.paragraph_format.page_break_before = seen_date
+                seen_date = True
             strip_heading_direct(p)
         else:
             color_runs(p)

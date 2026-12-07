@@ -214,11 +214,12 @@ def export_doc(order, groups, out_path):
     idx = 0
     for gi, d in enumerate(order):
         if gi > 0:
-            out = call('doc_insert_page_break', file_id=file_id, idx=idx)
-            new = get_idx(out)
-            if new is not None:
-                idx = new
-            # 分页符后必须先插一个空段落，否则块级 markdown 插入会失败
+            if os.environ.get('NB_NO_POST'):
+                out = call('doc_insert_page_break', file_id=file_id, idx=idx)
+                new = get_idx(out)
+                if new is not None:
+                    idx = new
+            # 常规导出由后处理在日期标题上分页，避免独立分页符占一整页。
             out = call('doc_insert_paragraph', file_id=file_id, idx=idx)
             new = get_idx(out)
             if new is not None:

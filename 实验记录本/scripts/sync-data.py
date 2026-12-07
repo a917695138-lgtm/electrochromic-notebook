@@ -1,4 +1,5 @@
 ﻿"""Sync data.js from all .md files in the project."""
+import filecmp
 import json
 import os
 import shutil
@@ -7,6 +8,12 @@ from datetime import datetime, timezone
 PROJECT_DIR = r"D:\Users\ao\Documents\电致变色\实验记录本"
 WORKBENCH_DIR = r"D:\Users\ao\Documents\电脑操作\个人工作台"
 FOLDERS = ["experiments", "plans", "methods", "notes", "data", "reminders"]
+
+def copy_attachment(src, dst):
+    # 保留原件字节，但不把 Windows 只读属性带进工作台缓存。
+    if not os.path.isfile(dst) or not filecmp.cmp(src, dst, shallow=False):
+        shutil.copyfile(src, dst)
+
 
 records = []
 for folder in FOLDERS:
@@ -76,7 +83,8 @@ if os.path.isdir(WORKBENCH_DIR):
             shutil.copy2(src, os.path.join(workbench_notebook, asset))
     attachments = os.path.join(PROJECT_DIR, "assets", "attachments")
     if os.path.isdir(attachments):
-        shutil.copytree(attachments, os.path.join(workbench_notebook, "assets", "attachments"), dirs_exist_ok=True)
+        shutil.copytree(attachments, os.path.join(workbench_notebook, "assets", "attachments"),
+                        dirs_exist_ok=True, ignore=shutil.ignore_patterns(".*"), copy_function=copy_attachment)
 
 print(f"Synced {len(records)} records to data.js and db-data.json")
 if os.path.isdir(WORKBENCH_DIR):

@@ -388,11 +388,13 @@ def main():
     apply_styles(doc)
     avail = page_text_width(doc)
     n_bullet, n_num = restyle_lists(doc)
+    # --post 也支持已有的旧打印版，保留其中已插入的分页符。
+    legacy_page_breaks = doc.element.xpath(".//w:br[@w:type='page']")
     seen_date = False
     for p in doc.paragraphs:
         if is_heading(p):
             p.paragraph_format.keep_with_next = True
-            if p.style.name == 'Heading 1':
+            if not legacy_page_breaks and p.style.name == 'Heading 1':
                 p.paragraph_format.page_break_before = seen_date
                 seen_date = True
             strip_heading_direct(p)

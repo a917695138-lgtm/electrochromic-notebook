@@ -39,12 +39,13 @@ C_META = '6B7280'
 
 
 def call(tool, **kv):
-    args = ['python3', os.path.join(EDSDK_DIR, 'edsdk.py'), 'call', tool]
+    args = [sys.executable, os.path.join(EDSDK_DIR, 'edsdk.py'), 'call', tool]
     for k, v in kv.items():
         if v is not None:
             args.append('%s=%s' % (k, v))
     r = subprocess.run(args, capture_output=True, text=True,
-                       encoding='utf-8', cwd=EDSDK_DIR)
+                       encoding='utf-8', cwd=EDSDK_DIR,
+                       env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
     if r.returncode != 0:
         print('ERROR calling %s: %s %s' % (tool, r.stdout[-300:], r.stderr[-300:]))
         sys.exit(1)
@@ -55,9 +56,10 @@ def calljson(tool, payload):
     tf = os.path.join(tempfile.gettempdir(), 'edsdk-args.json')
     with open(tf, 'w', encoding='utf-8') as f:
         f.write(json.dumps(payload, ensure_ascii=False))
-    r = subprocess.run(['python3', os.path.join(EDSDK_DIR, 'edsdk.py'), 'call',
+    r = subprocess.run([sys.executable, os.path.join(EDSDK_DIR, 'edsdk.py'), 'call',
                         tool, '--json-file', tf],
-                       capture_output=True, text=True, encoding='utf-8', cwd=EDSDK_DIR)
+                       capture_output=True, text=True, encoding='utf-8', cwd=EDSDK_DIR,
+                        env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
     if r.returncode != 0:
         print('ERROR calling %s: %s %s' % (tool, r.stdout[-300:], r.stderr[-300:]))
         sys.exit(1)

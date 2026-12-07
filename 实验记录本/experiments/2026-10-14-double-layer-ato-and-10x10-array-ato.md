@@ -7,7 +7,7 @@ stage: "制备"
 data_types: []
 status: "completed"
 tags: [ATO, 双层ATO, 离子存储层, 10x10阵列, 展示器件, 薄膜制备, 2层ATO]
-modified: "2026-10-26"
+modified: "2026-12-07"
 related:
   - experiments/2026-10-12-cleaning-10x10-array-devices.md
   - experiments/2026-10-13-new-pbi-cl-batch-baseline-response-time.md
@@ -16,13 +16,13 @@ related:
 
 # 2026-10-14 双层 ATO 与 10×10 阵列 ATO 制备
 
-## 内容
+## 常规器件的双层 ATO
 
-1. **同工艺制备双层 ATO**（常规器件用）。
-2. **制备 10×10 阵列展示器件的 ATO 层，共 3 个**。
+沿用原工艺。记录中的参数为 600/1600 rpm 两阶段旋涂，100 ℃ 预干燥 10 min 后在马弗炉 400 ℃ 保温 30 min。
 
-旋涂与热处理参数（600/1600 rpm 两阶段旋涂，
-100 ℃ 预干燥 10 min 后马弗炉 400 ℃ 保温 30 min），本次无工艺改动。
+## 10×10 阵列展示器件的 ATO
+
+共制备 3 个。该组采用刮涂还是旋涂待核对。
 
 ## 结果
 

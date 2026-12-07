@@ -8,6 +8,9 @@
 2. 运行 `实验记录本\scripts\sync-data.py` 生成最新 `data.js` 和 `db-data.json`。
 3. 提交并推送到 `origin master`。
 4. 验证线上地址 `https://a917695138-lgtm.github.io/electrochromic-notebook/?t=2` 或对应 `data.js` 已更新。
+5. 如果改了 `experiments/`，运行 `py 实验记录本\scripts\export-print-docx.py`，增量更新桌面 `D:\Desktop\实验记录\实验记录打印版` 的月度 Word，并确认受影响的月份已生成。
+
+一条实验含多个配方时，每个样品单设小节，从第 1 步记录各自的称量与操作。把原始配方或方案文件放在 `assets/attachments/` 的对应日期目录，并从记录正文链接到原件。
 
 结构说明（2026-10-21）：`index.html` 是壳（约 78 KB，纯界面），数据全部在 `data.js`；
 网页为只读视图（新建/编辑/删除/导入入口已移除），修改一律改 md 后跑 sync。

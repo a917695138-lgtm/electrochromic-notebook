@@ -74,6 +74,9 @@ if os.path.isdir(WORKBENCH_DIR):
         src = os.path.join(PROJECT_DIR, asset)
         if os.path.isfile(src):
             shutil.copy2(src, os.path.join(workbench_notebook, asset))
+    attachments = os.path.join(PROJECT_DIR, "assets", "attachments")
+    if os.path.isdir(attachments):
+        shutil.copytree(attachments, os.path.join(workbench_notebook, "assets", "attachments"), dirs_exist_ok=True)
 
 print(f"Synced {len(records)} records to data.js and db-data.json")
 if os.path.isdir(WORKBENCH_DIR):

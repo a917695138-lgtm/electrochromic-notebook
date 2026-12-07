@@ -7,7 +7,7 @@ stage: "测试与表征"
 data_types: []
 status: "needs_review"
 tags: [XPS, SEI层, 制样, DCM冲洗, 碳酸二甲酯, DALE50, DAE50, 循环后失效分析, 表面与界面表征, DALE, EMIMTFSI, 2层ATO]
-modified: "2026-11-20"
+modified: "2026-12-07"
 related:
   - experiments/2026-10-22-xps-depth-profile-sei.md
   - experiments/2026-10-23-sem-molecular-layer-sei-after-100-cycles.md
@@ -43,7 +43,7 @@ related:
 
 与 2026-10-23 SEM 记录的样品**同批**：**−2 / 1 V，CA 各 3 s，循环 100 次**。
 
-## 制样流程
+## 四个样品共用的制样流程
 
 1. 拆解循环后的器件，取出变色层一侧的玻璃片。
 2. **冲洗去除表面固态电解质**（关键步骤，残留会掩盖 nm 级界面层信号）。
@@ -84,7 +84,7 @@ DCM 对 DA 网络及残留组分的溶解能力更强，因此改为 DCM。
    说明有 TFSI⁻ 残留，而非 SEI 分解产物。
 3. **若需补样，考虑惰性气氛转移**：手套箱冲洗 + 真空转移，可显著提升外层 SEI 信号的可信度。
 
-## 原始数据
+## 原始附件
 
-- 调研原稿：`D:\Desktop\XPS\界面 深度XPS扫描条件调研.docx`
+调研原稿 [界面 深度XPS扫描条件调研.docx](assets/attachments/2026-10-21/%E7%95%8C%E9%9D%A2%20%E6%B7%B1%E5%BA%A6XPS%E6%89%AB%E6%8F%8F%E6%9D%A1%E4%BB%B6%E8%B0%83%E7%A0%94.docx)。
 

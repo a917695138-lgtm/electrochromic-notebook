@@ -7,7 +7,7 @@ stage: "测试与表征"
 data_types: [sem]
 status: "needs_review"
 tags: [SEM, SEI层, 分子层形貌, DALE50, DALE00, DAE50, CF器件, 循环后失效分析, PBI-Cl, 膜厚与形貌表征, DALE, EMIMTFSI, 2层ATO]
-modified: "2026-11-20"
+modified: "2026-12-07"
 related:
   - experiments/2026-07-09-dale50-il50-solid-cycling-stability.md
   - experiments/2026-06-30-tio2-film-device-test.md
@@ -35,7 +35,7 @@ related:
 
 ## 测试条件
 
-- 设备：SEM（A003），操作步骤依据 2024-03-04 版《A003 SEM和EDS操作步骤》整理
+- 设备：SEM（A003）。操作步骤依据 2024-03-04 版原始附件 [A003 SEM和EDS操作步骤 240304(1).docx](assets/attachments/2026-10-23/A003%20SEM%E5%92%8CEDS%E6%93%8D%E4%BD%9C%E6%AD%A5%E9%AA%A4%20240304%281%29.docx)。
 - 标准参数：加速电压聚合物样品 5 kV 起，必要时升至 10 kV；`Setup → Column` 调焦设 8（不低于 8）；最佳工作距离 6 mm
 - **本次实际使用的加速电压、放大倍数、工作距离、拍摄位置数量待补充**
 - 本次**只做 SEM 形貌观察，未做 EDS** 元素分析

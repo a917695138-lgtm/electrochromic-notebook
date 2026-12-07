@@ -7,7 +7,7 @@ stage: "制备"
 data_types: []
 status: "completed"
 tags: [PEGDA, APD, PEGDA-APD, 前驱体, PAPB, 聚合物合成]
-modified: "2026-11-04"
+modified: "2026-12-07"
 related:
   - experiments/2026-11-03-papb-des-sn-prep-and-35pixel-post-treatment.md
 ---
@@ -16,7 +16,7 @@ related:
 
 制备 PAPB 电解质所用前驱体 PEGDA-APD（记为 PEGDA-APD(1:1.2)），50 g 规模。
 
-记录文档（本地）：`D:\Desktop\实验记录\261105\261105 聚乙二醇二丙烯酸酯+3-氨基-1,2-丙二醇 PEGDA+AP（1-1.2）  （50g）.docx`。
+原始方案附件 [261105 聚乙二醇二丙烯酸酯+3-氨基-1,2-丙二醇 PEGDA+AP（1-1.2）  （50g）.docx](assets/attachments/2026-11-05/261105%20%E8%81%9A%E4%B9%99%E4%BA%8C%E9%86%87%E4%BA%8C%E4%B8%99%E7%83%AF%E9%85%B8%E9%85%AF%2B3-%E6%B0%A8%E5%9F%BA-1%2C2-%E4%B8%99%E4%BA%8C%E9%86%87%20PEGDA%2BAP%EF%BC%881-1.2%EF%BC%89%20%20%EF%BC%8850g%EF%BC%89.docx)。同批目录的结构图 [Scheme_PEGDA_APD_PAPB_complete.cdxml](assets/attachments/2026-11-05/Scheme_PEGDA_APD_PAPB_complete.cdxml)。
 
 ## 配方
 

@@ -10,12 +10,16 @@
 3. 数字编号（任意层级）→ 同层级圆点，去掉 1.2.3. 序号
 4. 表格：固定布局撑满版心、按内容分配列宽、表头浅蓝底、整行不跨页、按列数降字号
 """
+from copy import deepcopy
+from pathlib import Path
 import re
 import sys
 
 from docx import Document
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
+from docx.opc.constants import RELATIONSHIP_TYPE
+from docx.text.run import Run
 from docx.shared import Emu, Pt, RGBColor
 
 C_BOLD = '1D4ED8'
@@ -337,6 +341,37 @@ def page_text_width(doc):
     return max(4000, w - l - r)
 
 
+def link_print_attachments(doc):
+    """Word 的 Markdown 导入只保留附件文件名，补齐点击链接。"""
+    folder = Path(__file__).resolve().parents[1] / 'assets' / 'attachments'
+    paths = sorted(path for path in folder.rglob('*') if path.is_file())
+    if not paths:
+        return
+    targets = {path.name: path.as_uri() for path in paths}
+    names = re.compile('(' + '|'.join(re.escape(name) for name in targets) + ')')
+    for para in doc.paragraphs:
+        for run in para.runs:
+            parts = names.split(run.text)
+            if len(parts) == 1:
+                continue
+            for index, text in enumerate(parts):
+                if not text:
+                    continue
+                piece = Run(deepcopy(run._r), para)
+                piece.text = text
+                if index % 2:
+                    hyperlink = OxmlElement('w:hyperlink')
+                    rid = doc.part.relate_to(targets[text], RELATIONSHIP_TYPE.HYPERLINK, is_external=True)
+                    hyperlink.set(qn('r:id'), rid)
+                    piece.font.color.rgb = RGBColor.from_string(C_BOLD)
+                    piece.font.underline = True
+                    hyperlink.append(piece._r)
+                    run._r.addprevious(hyperlink)
+                else:
+                    run._r.addprevious(piece._r)
+            para._p.remove(run._r)
+
+
 def main():
     path = sys.argv[1]
     doc = Document(path)
@@ -350,6 +385,7 @@ def main():
         else:
             color_runs(p)
     fix_tables(doc, avail)
+    link_print_attachments(doc)
     doc.save(path)
     print('后处理完成：%s（去圆点 %d 段，步骤编号至 %d）' % (path, n_bullet, n_num))
 

@@ -18,6 +18,8 @@
 `nature-experiment-log/references/notebook-metadata-schema.md`，改完跑
 `scripts\check-metadata.py` 校验。
 
+新记录按 `project`（项目）+ `stage`（阶段）分类。历史 `system` 字段仍可作为项目值读取。
+
 ## 推荐命令
 
 ```powershell

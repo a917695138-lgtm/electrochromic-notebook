@@ -11,6 +11,7 @@
   旧的 category / electrolyte / additive / counter_electrode / encapsulation / baseline
   六个分面字段已全部废弃，改为 system(体系) + stage(阶段) 两级分类。
   旧字段的有信息量取值已移入 tags 与正文，因此列为 FORBIDDEN，发现残留即告警。
+2026-12-08：分类改为 project + stage，历史记录的 system 值保留为兼容输入。
 """
 import os
 import re
@@ -21,29 +22,30 @@ PROJECT_DIR = r"D:\Users\ao\Documents\电致变色\实验记录本"
 FOLDERS = ["experiments", "notes", "plans", "methods", "data", "reminders"]
 
 VOCAB = {
-    "system": ["液态电解质", "DALE体系", "PAPB体系", "通用"],
+    "project": ["液态电解质", "DALE体系", "PAPB体系", "通用",
+                "10 × 10 cm 像素展示器件", "TPA-(Cl)PBI-(oph)PBI 多色项目"],
     "stage": ["制备", "测试与表征", "不适用"],
     "status": ["completed", "needs_review", "in-progress", "planned"],
 }
 
-# 所有文件夹都要求体系与阶段；实验类额外要求状态与数据类型
+# 所有文件夹都要求项目与阶段；实验类额外要求状态与数据类型
 FOLDER_RULES = {
-    "experiments": {"required": ["type", "title", "date", "system", "stage", "status"],
-                    "vocab": ["system", "stage", "status"], "lists": True},
-    "notes": {"required": ["type", "title", "date", "system", "stage"],
-              "vocab": ["system", "stage", "status"], "lists": True},
-    "plans": {"required": ["type", "title", "date", "system", "stage"],
-              "vocab": ["system", "stage", "status"], "lists": False},
-    "methods": {"required": ["type", "title", "system", "stage"],
-                "vocab": ["system", "stage", "status"], "lists": False},
-    "data": {"required": ["system", "stage"],
-             "vocab": ["system", "stage", "status"], "lists": False},
-    "reminders": {"required": ["type", "title", "date", "system", "stage"],
-                  "vocab": ["system", "stage", "status"], "lists": False},
+    "experiments": {"required": ["type", "title", "date", "project", "stage", "status"],
+                    "vocab": ["project", "stage", "status"], "lists": True},
+    "notes": {"required": ["type", "title", "date", "project", "stage"],
+              "vocab": ["project", "stage", "status"], "lists": True},
+    "plans": {"required": ["type", "title", "date", "project", "stage"],
+              "vocab": ["project", "stage", "status"], "lists": False},
+    "methods": {"required": ["type", "title", "project", "stage"],
+                "vocab": ["project", "stage", "status"], "lists": False},
+    "data": {"required": ["project", "stage"],
+             "vocab": ["project", "stage", "status"], "lists": False},
+    "reminders": {"required": ["type", "title", "date", "project", "stage"],
+                  "vocab": ["project", "stage", "status"], "lists": False},
 }
 LIST_FIELDS = {"data_types": ["response_time", "cycling", "uvvis", "thickness", "sem", "eds", "xps"]}
 # 已废弃字段：发现残留即告警
-FORBIDDEN_FIELDS = ["project", "category", "electrolyte", "additive",
+FORBIDDEN_FIELDS = ["category", "electrolyte", "additive",
                     "counter_electrode", "encapsulation", "baseline"]
 
 
@@ -95,6 +97,8 @@ def main():
                 continue
             rule = FOLDER_RULES.get(folder, {"required": [], "vocab": [], "lists": False})
             d = parse(fm)
+            if not unq(d.get("project", "")) and "system" in d:
+                d["project"] = d["system"]
             for k in FORBIDDEN_FIELDS:
                 if k in d:
                     warnings.append("[%s] 含已废弃字段 %s（请删除）" % (rel, k))

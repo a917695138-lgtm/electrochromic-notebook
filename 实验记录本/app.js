@@ -33,12 +33,13 @@ function normalizeMarkdown(content) {
 
 function parseFM(content) {
   content = normalizeMarkdown(content);
-  var m = {type:"",title:"",date:"",modified:"",tags:[],status:"",system:"",stage:"",priority:"",due:"",related:[],data_types:[],metrics:null};
+  var m = {type:"",title:"",date:"",modified:"",tags:[],status:"",project:"",stage:"",priority:"",due:"",related:[],data_types:[],metrics:null};
   if (!content || content.substring(0,4) !== "---\n") return m;
   var end = content.indexOf("\n---\n", 4);
   if (end < 0) return m;
   var fm = content.substring(4, end);
   var lines = fm.split("\n");
+  var legacySystem = "";
   for (var i = 0; i < lines.length; i++) {
     var line = lines[i];
     var ci = line.indexOf(":");
@@ -50,8 +51,11 @@ function parseFM(content) {
       try { m.metrics = JSON.parse(val); } catch(e) { m.metrics = null; }
     } else if (key === "tags" || key === "related" || key === "data_types") {
       try { m[key] = JSON.parse(val); } catch(e) { m[key] = val.replace(/[\[\]]/g,"").split(",").map(function(s){return s.trim().replace(/"/g,"")}); }
+    } else if (key === "system") {
+      legacySystem = val;
     } else if (m.hasOwnProperty(key)) { m[key] = val; }
   }
+  m.project = m.project || legacySystem;
   return m;
 }
 
@@ -65,7 +69,7 @@ function getBody(content) {
 
 function fmToString(meta) {
   var lines = ["---"];
-  var fields = ["type","title","date","system","stage","status","data_types","metrics","tags","priority","due","related","modified"];
+  var fields = ["type","title","date","project","stage","status","data_types","metrics","tags","priority","due","related","modified"];
   for (var i = 0; i < fields.length; i++) {
     var k = fields[i], v = meta[k];
     if (v === undefined || v === null || v === "") continue;
@@ -327,13 +331,13 @@ function sortRecordIndices(indices) {
 }
 
 function listSectionStats(indices) {
-  var systems = {}, types = {};
+  var projects = {}, types = {};
   for (var i = 0; i < indices.length; i++) {
     var m = parseFM(DB[indices[i]].content);
-    if (m.system) systems[m.system] = true;
+    if (m.project) projects[m.project] = true;
     if (m.type) types[m.type] = true;
   }
-  return {cats: Object.keys(systems).length, types: Object.keys(types).length};
+  return {cats: Object.keys(projects).length, types: Object.keys(types).length};
 }
 
 function dateCellLabel(meta) {
@@ -357,7 +361,7 @@ function renderMonthHeaderAttrs(key, collapsed) {
   return ' class="month-header'+(collapsed ? ' collapsed' : '')+'" data-collapse-key="'+escAttr(key)+'" onclick="toggleMonth(this)" aria-expanded="'+(collapsed ? 'false' : 'true')+'"';
 }
 
-function renderRecordRows(indices) {
+function renderRecordRows(indices, groupedByDate) {
   var html = "";
   for (var j = 0; j < indices.length; j++) {
     var idx = indices[j];
@@ -384,9 +388,9 @@ function renderRecordRows(indices) {
       statusHtml = '<span class="status-badge" style="background:'+(STATUS_COLORS[m.status]||"#888")+';color:#fff">'+escHtml(STATUS_LABELS[m.status]||m.status)+'<\/span>';
     }
     html += '<tr'+rowClass+' onclick="openRead('+idx+')" onkeydown="rowKeyOpen(event,'+idx+')" tabindex="0" data-idx="'+idx+'">';
-    html += '<td class="col-date">'+escHtml(dateCellLabel(m))+'<\/td>';
+    html += '<td class="col-date">'+(groupedByDate ? "" : escHtml(dateCellLabel(m)))+'<\/td>';
     html += '<td class="col-type"><span class="type-dot '+dc+'" style="background:'+accent+'"><\/span>'+escHtml(typeLabel)+'<\/td>';
-    html += '<td class="col-cat">'+escHtml(m.system||"-")+(m.stage && m.stage!=="不适用" ? '<span class="cat-stage">'+escHtml(m.stage)+'<\/span>' : '')+'<\/td>';
+    html += '<td class="col-cat">'+escHtml(m.project||"-")+(m.stage && m.stage!=="不适用" ? '<span class="cat-stage">'+escHtml(m.stage)+'<\/span>' : '')+'<\/td>';
     var metricHtml = renderMetricChips(m);
     html += '<td class="col-title"><div class="record-title-stack"><div class="record-title"><button type="button" class="record-title-btn" data-hover="'+idx+'" onmouseenter="showHoverCard(event,'+idx+')" onmouseleave="hideHoverCard()" onclick="event.stopPropagation();openRead('+idx+')">'+titleHtml+'<\/button><\/div>'+metricHtml+rowIndexHtml+'<\/div><\/td>';
     html += '<td class="col-status">'+statusHtml+'<\/td>';
@@ -397,7 +401,7 @@ function renderRecordRows(indices) {
   return html;
 }
 
-function renderRecordTable(indices) {
+function renderRecordTable(indices, groupByDate) {
   var th = function(cls, label, key){
     var ind = (SORT_FIELD === key) ? '<span class="sort-ind">'+(SORT_DESC===false?'▲':'▼')+'<\/span>' : '';
     return key ? '<th class="'+cls+' sortable" onclick="setSort(\''+key+'\')">'+label+ind+'<\/th>'
@@ -406,12 +410,25 @@ function renderRecordTable(indices) {
   var html = '<table class="record-table"><thead><tr>'
     + th('col-date','日期/更新','date')
     + th('col-type','类型','type')
-    + th('col-cat','体系 / 阶段','system')
+    + th('col-cat','项目 / 阶段','project')
     + th('col-title','记录','title')
     + th('col-status','状态','status')
-    + '<th class="col-tags">标签<\/th><th class="col-expand"><\/th><\/tr><\/thead><tbody>';
-  html += renderRecordRows(indices);
-  html += '<\/tbody><\/table>';
+    + '<th class="col-tags">标签</th><th class="col-expand"></th></tr></thead>';
+  if (groupByDate) {
+    var byDate = {};
+    indices.forEach(function(idx) {
+      var date = parseFM(DB[idx].content).date;
+      if (!byDate[date]) byDate[date] = [];
+      byDate[date].push(idx);
+    });
+    Object.keys(byDate).forEach(function(date) {
+      html += '<tbody class="date-group"><tr class="date-group-header"><th colspan="7" scope="rowgroup">'+escHtml(date)+'</th></tr>';
+      html += renderRecordRows(byDate[date], true) + '</tbody>';
+    });
+  } else {
+    html += '<tbody>' + renderRecordRows(indices) + '</tbody>';
+  }
+  html += '</table>';
   return html;
 }
 
@@ -421,7 +438,7 @@ function renderListSection(title, caption, indices, className, defaultCollapsed)
   var key = className || title;
   var collapsed = getCollapseState(key, defaultCollapsed);
   var html = '<div class="month-group section-group '+className+'">';
-  html += '<button type="button"'+renderMonthHeaderAttrs(key, collapsed)+'><span class="chevron" aria-hidden="true">▼</span><span class="section-heading"><span class="section-title">'+escHtml(title)+'<\/span><span class="section-caption">'+escHtml(caption)+'<\/span><\/span><span class="count">'+indices.length+' 条</span><span class="month-meta">'+stats.cats+' 个体系 · '+stats.types+' 种类型</span></button>';
+  html += '<button type="button"'+renderMonthHeaderAttrs(key, collapsed)+'><span class="chevron" aria-hidden="true">▼</span><span class="section-heading"><span class="section-title">'+escHtml(title)+'<\/span><span class="section-caption">'+escHtml(caption)+'<\/span><\/span><span class="count">'+indices.length+' 条</span><span class="month-meta">'+stats.cats+' 个项目 · '+stats.types+' 种类型</span></button>';
   html += '<div class="month-body"'+(collapsed ? ' style="display:none"' : '')+'>';
   html += renderRecordTable(indices);
   html += '<\/div><\/div>';
@@ -480,9 +497,9 @@ function renderList() {
     var monthKey = "month-" + month;
     var collapsed = getCollapseState(monthKey, mi !== 0);
     html += '<div class="month-group">';
-    html += '<button type="button"'+renderMonthHeaderAttrs(monthKey, collapsed)+'><span class="chevron" aria-hidden="true">\u25bc<\/span> '+escHtml(label)+' <span class="count">'+indices.length+' \u6761<\/span><span class="month-meta">'+stats2.cats+' \u4e2a\u5206\u7c7b \u00b7 '+stats2.types+' \u79cd\u7c7b\u578b<\/span><\/button>';
+    html += '<button type="button"'+renderMonthHeaderAttrs(monthKey, collapsed)+'><span class="chevron" aria-hidden="true">\u25bc<\/span> '+escHtml(label)+' <span class="count">'+indices.length+' \u6761<\/span><span class="month-meta">'+stats2.cats+'  个项目 \u00b7 '+stats2.types+' \u79cd\u7c7b\u578b<\/span><\/button>';
     html += '<div class="month-body"'+(collapsed ? ' style="display:none"' : '')+'>';
-    html += renderRecordTable(indices);
+    html += renderRecordTable(indices, month !== "----" && SORT_FIELD === "date");
     html += '<\/div><\/div>';
   }
   if (!planRecords.length && !methodRecords.length && !Object.keys(groups).length) {
@@ -699,7 +716,7 @@ function togglePreview(el, idx) {
   var ipHtml = '<div class="preview-shell">';
   ipHtml += '<div class="ip-meta">';
   if (m.type) ipHtml += '<span class="ip-field">类型: <b>'+escHtml(TYPES[m.type]||m.type)+'<\/b><\/span>';
-  if (m.system) ipHtml += '<span class="ip-field">体系: <b>'+escHtml(m.system)+'<\/b><\/span>';
+  if (m.project) ipHtml += '<span class="ip-field">项目: <b>'+escHtml(m.project)+'<\/b><\/span>';
   if (m.stage) ipHtml += '<span class="ip-field">阶段: <b>'+escHtml(m.stage)+'<\/b><\/span>';
   if (m.priority) ipHtml += '<span class="ip-field">优先级: <b>'+escHtml(m.priority)+'<\/b><\/span>';
   if (m.date) ipHtml += '<span class="ip-field">日期: <b>'+escHtml(m.date)+'<\/b><\/span>';
@@ -719,7 +736,7 @@ function filter() {
   var sf = document.getElementById("fStat").value;
   var q = (document.getElementById("fQ").value || "").toLowerCase();
   var count = 0;
-  var rows = document.querySelectorAll(".record-table tbody tr:not(.inline-preview)");
+  var rows = document.querySelectorAll(".record-table tr[data-idx]");
   for (var r = 0; r < rows.length; r++) {
     var tr = rows[r];
     var idx = parseInt(tr.getAttribute("data-idx"));
@@ -740,7 +757,7 @@ function filter() {
       if (fvals && fvals.length && fvals.indexOf(m[fk] || "") < 0) ok = false;
     }
     if (q) {
-      var searchStr = (m.title+" "+d.name+" "+(m.tags||[]).join(" ")+" "+(m.system||"")+" "+(m.stage||"")+" "+body).toLowerCase();
+      var searchStr = (m.title+" "+d.name+" "+(m.tags||[]).join(" ")+" "+(m.project||"")+" "+(m.stage||"")+" "+body).toLowerCase();
       if (searchStr.indexOf(q) < 0) ok = false;
     }
     tr.style.display = ok ? "" : "none";
@@ -749,17 +766,11 @@ function filter() {
     if (next && next.classList.contains("inline-preview")) next.style.display = ok ? "" : "none";
     if (ok) count++;
   }
-  // Hide empty month groups
-  var groups = document.querySelectorAll(".month-group");
+  var groups = document.querySelectorAll(".date-group, .month-group");
   for (var g = 0; g < groups.length; g++) {
-    var visible = groups[g].querySelector(".record-table tbody tr:not(.inline-preview)[style*='display: none']");
-    var anyVisible = groups[g].querySelector(".record-table tbody tr:not(.inline-preview):not([style*='display: none'])");
-    var hasRows = groups[g].querySelector(".record-table tbody tr:not(.inline-preview)");
-    if (hasRows && !anyVisible) {
-      groups[g].style.display = "none";
-    } else {
-      groups[g].style.display = "";
-    }
+    var hasRows = groups[g].querySelector("tr[data-idx]");
+    var anyVisible = groups[g].querySelector("tr[data-idx]:not([style*='display: none'])");
+    groups[g].style.display = hasRows && !anyVisible ? "none" : "";
   }
   document.getElementById("filterCount").textContent = count + " 条";
 }
@@ -818,7 +829,7 @@ function openRead(idx, targetId) {
   html += '<div class="read-chips">';
   if (m.type) html += '<span class="read-chip"><strong>类型<\/strong> '+escHtml(TYPES[m.type]||m.type)+'<\/span>';
   if (m.date) html += '<span class="read-chip"><strong>日期<\/strong> '+escHtml(m.date)+'<\/span>';
-  if (m.system) html += '<span class="read-chip"><strong>体系<\/strong> '+escHtml(m.system)+'<\/span>';
+  if (m.project) html += '<span class="read-chip"><strong>项目<\/strong> '+escHtml(m.project)+'<\/span>';
   if (m.stage && m.stage !== "不适用") html += '<span class="read-chip"><strong>阶段<\/strong> '+escHtml(m.stage)+'<\/span>';
   if (m.modified) html += '<span class="read-chip"><strong>更新<\/strong> '+escHtml(m.modified)+'<\/span>';
   if (relCount) html += '<span class="read-chip"><strong>关联<\/strong> '+relCount+' 条<\/span>';
@@ -828,7 +839,7 @@ function openRead(idx, targetId) {
   html += '<div class="read-fm">';
   if (m.priority) html += '<span class="fm-item"><span class="fm-key">优先级<\/span> <span class="fm-val">'+escHtml(m.priority)+'<\/span><\/span>';
   if (m.due) html += '<span class="fm-item"><span class="fm-key">截止<\/span> <span class="fm-val">'+escHtml(m.due)+'<\/span><\/span>';
-  if (m.system) html += '<span class="fm-item"><span class="fm-key">体系<\/span> <span class="fm-val">'+escHtml(m.system)+'<\/span><\/span>';
+  if (m.project) html += '<span class="fm-item"><span class="fm-key">项目<\/span> <span class="fm-val">'+escHtml(m.project)+'<\/span><\/span>';
   if (m.stage) html += '<span class="fm-item"><span class="fm-key">阶段<\/span> <span class="fm-val">'+escHtml(m.stage)+'<\/span><\/span>';
   if (m.tags && m.tags.length > 0) {
     html += '<span class="fm-item" style="grid-column:1/-1"><span class="fm-key">标签<\/span> <span class="fm-tags">';
@@ -914,7 +925,7 @@ function openEditor(idx) {
     {key:"type",label:"类型",type:"select",options:TYPES},
     {key:"title",label:"标题",type:"text"},
     {key:"date",label:"日期",type:"text"},
-    {key:"system",label:"体系",type:"text"},
+    {key:"project",label:"项目",type:"text"},
     {key:"stage",label:"阶段",type:"text"},
     {key:"status",label:"状态",type:"select",options:STATUS_LABELS},
     {key:"priority",label:"优先级",type:"text"},
@@ -975,7 +986,7 @@ function switchTab(n) {
 
 function readMetaForm() {
   var m = {};
-  var fields = ["type","title","date","system","stage","status","priority","due","tags"];
+  var fields = ["type","title","date","project","stage","status","priority","due","tags"];
   for (var i = 0; i < fields.length; i++) {
     var el = document.getElementById("fm_"+fields[i]);
     if (el) {
@@ -1197,7 +1208,7 @@ var ACTIVE_FACETS = {};
 var VIEW_MODE = "list";
 var FACET_DEFS = [
   {key:"__folder", label:"文档类型"},
-  {key:"system", label:"体系"},
+  {key:"project", label:"项目"},
   {key:"stage", label:"阶段"},
   {key:"status", label:"状态"}
 ];
@@ -1269,11 +1280,11 @@ function renderFacets() {
     var def = FACET_DEFS[fi];
     if (def.key === "__folder") continue;
     var vals = {};
-    var sysSel = ACTIVE_FACETS["system"] || [];
+    var projectSel = ACTIVE_FACETS["project"] || [];
     for (i = 0; i < pool.length; i++) {
       var m = parseFM(pool[i].content);
-      // 阶段分面随体系联动：选中体系后，只统计该体系下的阶段
-      if (def.key === "stage" && sysSel.length && sysSel.indexOf(m.system || "") < 0) continue;
+      // 阶段分面随项目联动：选中项目后，只统计该项目下的阶段
+      if (def.key === "stage" && projectSel.length && projectSel.indexOf(m.project || "") < 0) continue;
       var v = m[def.key] || "";
       if (FACET_SKIP[v]) continue;
       vals[v] = (vals[v] || 0) + 1;
@@ -1297,8 +1308,8 @@ function toggleFacet(key, val) {
   var p = arr.indexOf(val);
   if (p >= 0) arr.splice(p, 1); else arr.push(val);
   if (!arr.length) delete ACTIVE_FACETS[key];
-  // 体系切换后清空阶段，避免旧阶段筛选残留导致结果为空
-  if (key === "system") delete ACTIVE_FACETS["stage"];
+  // 项目切换后清空阶段，避免旧阶段筛选残留导致结果为空
+  if (key === "project") delete ACTIVE_FACETS["stage"];
   renderFacets();
   filter();
 }
@@ -1385,7 +1396,7 @@ function doShowHoverCard(ev, idx) {
   card.id = "hoverCard";
   var meta = [];
   if (m.date) meta.push(m.date);
-  if (m.system) meta.push(m.system);
+  if (m.project) meta.push(m.project);
   if (m.stage && m.stage !== "不适用") meta.push(m.stage);
   if (m.status) meta.push(STATUS_LABELS[m.status] || m.status);
   card.innerHTML = '<h4>' + escHtml(m.title || d.name) + '</h4>' +
@@ -1561,14 +1572,14 @@ function renderCompareTable() {
     return html;
   }
   html += '<table class="viz-table"><thead><tr>' +
-    '<th onclick="setSort(\'date\')">日期</th><th>记录</th><th>体系</th><th>阶段</th><th>关键条件</th>' +
+    '<th onclick="setSort(\'date\')">日期</th><th>记录</th><th>项目</th><th>阶段</th><th>关键条件</th>' +
     '<th>ΔT</th><th>着色</th><th>褪色</th><th>波长</th></tr></thead><tbody>';
   for (var i = 0; i < rows.length; i++) {
     var r = rows[i], m = r.m, mc = m.metrics;
     html += '<tr style="cursor:pointer" onclick="openRead(' + r.idx + ')">' +
       '<td>' + escHtml(m.date || "-") + '</td>' +
       '<td>' + escHtml((m.title || DB[r.idx].name).replace(/^\[[^\]]*\]\s*/, "").slice(0, 30)) + '</td>' +
-      '<td>' + escHtml(m.system || "-") + '</td>' +
+      '<td>' + escHtml(m.project || "-") + '</td>' +
       '<td>' + escHtml(m.stage || "-") + '</td>' +
       '<td>' + escHtml(condFromTags(m)) + '</td>' +
       '<td class="num">' + escHtml(mc.contrast || "-") + '</td>' +
@@ -1595,11 +1606,11 @@ function renderTimeline() {
   var days = Object.keys(byDay).sort();
   var html = '<div class="viz-section"><h3>实验时间轴</h3>' +
     '<div class="viz-hint">' + (days.length ? minD + " 至 " + maxD : "无日期数据") +
-    ' · 每个方块是一天，颜色代表体系，实心=含结构化数据，点击可跳到该天第一条记录</div>';
+    ' · 每个方块是一天，颜色代表项目，实心=含结构化数据，点击可跳到该天第一条记录</div>';
   if (!days.length) { html += '</div>'; return html; }
   var CAT_COLORS = ["#2563eb","#0891b2","#7c3aed","#059669","#d97706","#dc2626","#db2777","#4b5563","#65a30d"];
   var syss = {};
-  for (var c = 0; c < DB.length; c++) { var cm = parseFM(DB[c].content); if (cm.system) syss[cm.system] = 1; }
+  for (var c = 0; c < DB.length; c++) { var cm = parseFM(DB[c].content); if (cm.project) syss[cm.project] = 1; }
   var catList = Object.keys(syss).sort();
 
   html += '<div class="timeline-wrap"><svg width="' + (days.length * 22 + 20) + '" height="86" role="img" aria-label="实验时间轴">';
@@ -1607,13 +1618,13 @@ function renderTimeline() {
     var day = days[d];
     var first = byDay[day][0];
     var fm = parseFM(DB[first].content);
-    var ci = catList.indexOf(fm.system);
+    var ci = catList.indexOf(fm.project);
     var color = CAT_COLORS[(ci < 0 ? 0 : ci) % CAT_COLORS.length];
     var hasData = fm.data_types && fm.data_types.length;
     var x = 10 + d * 22;
     html += '<rect x="' + x + '" y="18" width="16" height="16" rx="3" fill="' + color + '" fill-opacity="' +
             (hasData ? "1" : "0.32") + '" style="cursor:pointer" onclick="openRead(' + first + ')"><title>' +
-            escHtml(day + " · " + (fm.system || "-") + " · " + (fm.title || "").slice(0, 20)) + '</title></rect>';
+            escHtml(day + " · " + (fm.project || "-") + " · " + (fm.title || "").slice(0, 20)) + '</title></rect>';
     if (byDay[day].length > 1) {
       html += '<text x="' + (x + 8) + '" y="45" font-size="9" fill="#657286" text-anchor="middle">' + byDay[day].length + '</text>';
     }
@@ -1630,7 +1641,7 @@ function renderTimeline() {
 
 // ---------- 数据完整度 ----------
 var COMPLETENESS_FIELDS = [
-  {key:"system", label:"体系"},
+  {key:"project", label:"项目"},
   {key:"stage", label:"阶段"},
   {key:"status", label:"状态"},
   {key:"data_types", label:"数据类型"}

@@ -2,9 +2,9 @@
 type: plan
 title: ""
 date: ""
-category: "实验方案"
 tags: []
-project: ""
+project: "通用"
+stage: "不适用"
 status: "planned"
 modified: ""
 ---

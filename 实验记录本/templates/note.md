@@ -1,6 +1,9 @@
 ﻿---
 type: note
 title: ""
+project: "通用"
+stage: "不适用"
+data_types: []
 date: ""
 modified: ""
 tags: []

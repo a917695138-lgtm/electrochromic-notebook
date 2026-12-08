@@ -6,7 +6,7 @@
 - 增量更新：某月任一 md 的 mtime 晚于该月 docx（或 docx 不存在）才重建该月，
   其余月份跳过；删除/大改历史记录后用 --force 或 --month 重建
 - 每个日期一页：日期放大居中加粗置顶（H1）；当天记录标题不重复日期
-- 记录标题（H2 青色）→ 数据类型标签行 → 体系/阶段/标签元信息行 → 正文（H3 橙色）
+- 记录标题（H2 青色）→ 数据类型标签行 → 项目/阶段/标签元信息行 → 正文（H3 橙色）
 - 正文加粗文本用网页着重色 #1D4ED8；内嵌图片（assets/），跨日期分页
 - 样式/表格/列表后处理全部在 print_docx_post.py（python-docx，Word 可直接打开）；
   禁止用 editor_sdk 的 doc_update_named_style 改标题样式（会写出损坏文件）
@@ -83,7 +83,8 @@ def parse_fm(raw):
     def get(key):
         mm = re.search(r'^%s:\s*"([^"]*)"' % key, fm_text, re.M)
         return mm.group(1) if mm else ''
-    fm = {k: get(k) for k in ('date', 'title', 'system', 'stage')}
+    fm = {k: get(k) for k in ('date', 'title', 'project', 'stage')}
+    fm['project'] = fm['project'] or get('system')
     tm = re.search(r'^tags:\s*\[([^\]]*)\]', fm_text, re.M)
     fm['tags'] = [t.strip() for t in tm.group(1).split(',') if t.strip()] if tm else []
     return fm, body
@@ -121,8 +122,8 @@ def record_md(path):
     # 正文标题降一级（## -> ### 等）
     rest = re.sub(r'^(#{1,6}) ', lambda mm: mm.group(1) + '# ', rest, flags=re.M)
 
-    meta = '体系：%s ｜ 阶段：%s ｜ 标签：%s' % (
-        fm.get('system') or '—', fm.get('stage') or '—', '、'.join(fm.get('tags', [])) or '—')
+    meta = '项目：%s ｜ 阶段：%s ｜ 标签：%s' % (
+        fm.get('project') or '—', fm.get('stage') or '—', '、'.join(fm.get('tags', [])) or '—')
     parts = ['## %s' % title]
     if tag:
         parts.append('**%s**' % tag)

@@ -1,6 +1,8 @@
 ﻿---
 type: reminder
 title: ""
+project: "通用"
+stage: "不适用"
 created: ""
 modified: ""
 due: ""

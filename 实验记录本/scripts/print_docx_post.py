@@ -5,7 +5,7 @@
     python scripts/print_docx_post.py <docx路径>
 
 做的事：
-1. 正文加粗 run → 着重蓝 1D4ED8；体系元信息行 → 灰 6B7280 + 斜体（标题不动）
+1. 正文加粗 run → 着重蓝 1D4ED8；项目元信息行 → 灰 6B7280 + 斜体（标题不动）
 2. 标题段 keep_with_next（不落页底）
 3. 数字编号（任意层级）→ 同层级圆点，去掉 1.2.3. 序号
 4. 表格：固定布局撑满版心、按内容分配列宽、表头浅蓝底、整行不跨页、按列数降字号
@@ -129,7 +129,7 @@ def strip_heading_direct(p):
 
 def color_runs(p):
     text = p.text.strip()
-    if text.startswith('体系：'):
+    if text.startswith(('项目：', '体系：')):
         for r in p.runs:
             r.font.color.rgb = RGBColor.from_string(C_META)
             r.font.italic = True

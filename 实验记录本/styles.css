@@ -96,6 +96,7 @@ body{overflow-x:hidden}
 .record-table tbody tr{cursor:pointer;transition:background .1s}
 .record-table tbody tr:nth-child(even){background:#fbfcfe}
 .record-table tbody tr:hover{background:#f0f7ff}
+.record-table tbody .date-group-header th{padding:8px 12px;text-align:left;font-size:12px;font-weight:700;color:var(--c-text);background:var(--c-surface-2);border-top:1px solid var(--c-border);cursor:default}
 .record-table tbody tr:focus-visible{outline:3px solid rgba(249,115,22,.28);outline-offset:-3px}
 .record-table tbody tr.pbi-row td:first-child{border-left:3px solid var(--c-pbi)}
 .record-table .col-date{width:76px;color:var(--c-muted);font-size:12px;white-space:nowrap}

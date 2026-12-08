@@ -2,7 +2,7 @@
 type: "experiment"
 title: "10 × 10 cm 像素展示器件染浴（2 片）"
 date: "2026-12-01"
-project: "10 × 10 cm 像素展示器件"
+project: "DALE体系"
 stage: "制备"
 status: "completed"
 data_types: []

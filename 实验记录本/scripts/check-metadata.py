@@ -23,7 +23,7 @@ FOLDERS = ["experiments", "notes", "plans", "methods", "data", "reminders"]
 
 VOCAB = {
     "project": ["液态电解质", "DALE体系", "PAPB体系", "通用",
-                "10 × 10 cm 像素展示器件", "TPA-(Cl)PBI-(oph)PBI 多色项目"],
+                "TPA-(Cl)PBI-(oph)PBI 多色项目"],
     "stage": ["制备", "测试与表征", "不适用"],
     "status": ["completed", "needs_review", "in-progress", "planned"],
 }

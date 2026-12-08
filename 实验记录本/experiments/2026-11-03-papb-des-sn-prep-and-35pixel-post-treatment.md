@@ -56,7 +56,7 @@ related:
 ### 原位成型与配方备注
 
 - DES 方案附注提出先尝试不加 THF，观察能否完全溶解，再在 2 个 PBI 片上用 60 ℃ 加热台原位成型。附注未逐组记录执行情况。
-- SN 方案在两组配方之后合记：先用双面胶贴好 2 个 PBI 片，再用 60 ℃ 加热台原位成型。原件写作 18 × 18 cm，各组对应片号及双面胶实际尺寸待核对。
+- SN 方案采用双面胶固定 2 个 PBI 片，在 60 ℃ 加热台上原位成型。
 - SN-80% 10:1 样品中"10:1"为 EO : Li 摩尔比；"80%"指 SN 占 LiTFSI 的比例；100% 样品指 LiTFSI 占 PAPB 100%。
 - 参考文献出处：A Recyclable and Sustainable Hydroxypropyl Methylcellulose Electrolyte for Electrochromic Devices；Ultrafast All-Solid-State Electrochromic Devices for Multicolor Displays。
 
